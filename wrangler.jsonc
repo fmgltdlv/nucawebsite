@@ -7,6 +7,18 @@
   // Seed must not await I/O promises from a previous request. Keep this flag until
   // a Worker deploy includes the boolean seed gate (not a cached Promise).
   "compatibility_flags": ["no_handle_cross_request_promise_resolution"],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
