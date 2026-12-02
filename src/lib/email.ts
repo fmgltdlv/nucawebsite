@@ -2,6 +2,26 @@ import type { Env } from '../env'
 import { getContactInfo } from './site-settings'
 import { stripHeaderChars } from './security/public-forms'
 
+async function sendPlainEmail(
+  env: Env,
+  opts: { to: string; subject: string; text: string; replyTo?: string },
+): Promise<boolean> {
+  if (!env.EMAIL) return false
+  try {
+    await env.EMAIL.send({
+      to: opts.to,
+      from: 'NUCA Website <noreply@nucalasvegas.com>',
+      subject: opts.subject,
+      text: opts.text,
+      ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
+    })
+    return true
+  } catch (error) {
+    console.error('Email send failed', error)
+    return false
+  }
+}
+
 export async function sendContactMessage(
   env: Env,
   data: { name: string; email: string; message: string },
@@ -11,22 +31,16 @@ export async function sendContactMessage(
   }
 
   const contact = await getContactInfo(env.DB)
-  const to = contact.email
-
-  try {
-    const name = stripHeaderChars(data.name)
-    const email = stripHeaderChars(data.email)
-    await env.EMAIL.send({
-      to,
-      from: 'NUCA Website <noreply@nucalasvegas.com>',
-      replyTo: email,
-      subject: `Contact form: ${name}`,
-      text: `Name: ${name}\nEmail: ${email}\n\n${data.message}`,
-    })
-    return { ok: true }
-  } catch {
-    return { ok: false, error: 'Could not send your message. Please try calling the chapter.' }
-  }
+  const name = stripHeaderChars(data.name)
+  const email = stripHeaderChars(data.email)
+  const sent = await sendPlainEmail(env, {
+    to: contact.email,
+    replyTo: email,
+    subject: `Contact form: ${name}`,
+    text: `Name: ${name}\nEmail: ${email}\n\n${data.message}`,
+  })
+  if (!sent) return { ok: false, error: 'Could not send your message. Please try calling the chapter.' }
+  return { ok: true }
 }
 
 export async function notifyStaffOfApplication(
@@ -34,16 +48,18 @@ export async function notifyStaffOfApplication(
   applicationId: string,
   summary: string,
 ): Promise<void> {
-  if (!env.EMAIL) return
   const contact = await getContactInfo(env.DB)
-  try {
-    await env.EMAIL.send({
-      to: contact.email,
-      from: 'NUCA Website <noreply@nucalasvegas.com>',
-      subject: `New membership application (${applicationId.slice(0, 8)})`,
-      text: summary,
-    })
-  } catch {
-    /* non-fatal */
-  }
+  await sendPlainEmail(env, {
+    to: contact.email,
+    subject: `New membership application (${applicationId.slice(0, 8)})`,
+    text: summary,
+  })
+}
+
+export function uptimeAlertRecipient(env: Env): string {
+  return env.UPTIME_ALERT_EMAIL?.trim() || env.ADMIN_EMAIL?.trim() || 'info@nucalasvegas.com'
+}
+
+export async function sendUptimeAlert(env: Env, subject: string, text: string): Promise<boolean> {
+  return sendPlainEmail(env, { to: uptimeAlertRecipient(env), subject, text })
 }

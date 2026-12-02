@@ -5,6 +5,7 @@ import { createApplication } from './lib/applications-db'
 import { createContactSubmission } from './lib/contact-db'
 import { getDirtRelease, listDirtReleases } from './lib/dirt-db'
 import { sendContactMessage, notifyStaffOfApplication } from './lib/email'
+import { runUptimeCheck } from './lib/uptime-check'
 import {
   countUpcomingEvents,
   EVENTS_LIST_PAGE_SIZE,
@@ -626,4 +627,9 @@ app.notFound(async (c) => {
   return c.html(<NotFoundPage {...site} />, 404)
 })
 
-export default app
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledEvent, env: Env) {
+    await runUptimeCheck(env)
+  },
+}
