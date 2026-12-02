@@ -39,32 +39,14 @@ export async function seedDemoMembersIfEmpty(env: Env): Promise<void> {
   }
 }
 
-let contentSeedGate: Promise<void> | null = null
-let dirtSeedGate: Promise<void> | null = null
-
-function isolateOnce(run: () => Promise<void>, get: () => Promise<void> | null, set: (value: Promise<void> | null) => void): Promise<void> {
-  const existing = get()
-  if (existing) return existing
-  // Assign the gate before `run()` so overlapping requests cannot start a second seed.
-  const pending = Promise.resolve()
-    .then(() => run())
-    .catch((error) => {
-      set(null)
-      throw error
-    })
-  set(pending)
-  return pending
-}
+let contentSeedDone = false
+let dirtSeedDone = false
 
 /** Seed Q&A, events, site settings, pages, and leadership from demo data when tables are empty. */
 export async function seedContentIfEmpty(env: Env): Promise<void> {
-  return isolateOnce(
-    () => seedContentTablesIfEmpty(env),
-    () => contentSeedGate,
-    (value) => {
-      contentSeedGate = value
-    },
-  )
+  if (contentSeedDone) return
+  await seedContentTablesIfEmpty(env)
+  contentSeedDone = true
 }
 
 async function seedContentTablesIfEmpty(env: Env): Promise<void> {
@@ -310,13 +292,9 @@ async function seedLeadershipIfEmpty(env: Env): Promise<void> {
 
 /** Seed THE DIRT demo releases when table is empty (PDF keys point to demo uploads). */
 export async function seedDirtIfEmpty(env: Env): Promise<void> {
-  return isolateOnce(
-    () => seedDirtTableIfEmpty(env),
-    () => dirtSeedGate,
-    (value) => {
-      dirtSeedGate = value
-    },
-  )
+  if (dirtSeedDone) return
+  await seedDirtTableIfEmpty(env)
+  dirtSeedDone = true
 }
 
 async function seedDirtTableIfEmpty(env: Env): Promise<void> {

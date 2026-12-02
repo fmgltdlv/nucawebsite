@@ -11,6 +11,7 @@ scripts/nuca-d1-*.sql
 scripts/wrangler-source.jsonc
 maintainer-manual.html
 .wrangler-dry/
+.wrangler-bundle/
 scripts/.r2-copy-tmp/
 scripts/clear-nuca-d1.sql
 scripts/restore-d1-migrations.sql
