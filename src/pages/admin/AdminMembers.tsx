@@ -314,7 +314,7 @@ export function AdminMembersPage({
               hint="Optional. Upload a new file or choose an existing image from the library."
             />
             <label class="admin-check">
-              <input type="checkbox" name="active" value="1" />
+              <input type="checkbox" name="active" value="1" checked />
               Listed on public member directory
             </label>
           </>
